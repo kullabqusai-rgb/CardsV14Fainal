@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مولد بطاقات الهوتسبوت</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap');
+
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #22263a;
+  --accent: #4f8ef7;
+  --accent2: #7c3aed;
+  --gold: #f59e0b;
+  --text: #e8eaf0;
+  --text2: #8b8fa8;
+  --border: #2d3150;
+  --success: #10b981;
+  --danger: #ef4444;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Tajawal', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  direction: rtl;
+  overflow-x: hidden;
+}
+
+/* ===== SCREENS ===== */
+.screen {
+  display: none;
+  height: 100vh;
+  flex-direction: column;
+}
+.screen.active { display: flex; }
+
+/* ===== TOP BAR ===== */
+.topbar {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 150;
+  flex-shrink: 0;
+}
+.topbar .logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.topbar h1 { font-size: 17px; font-weight: 700; flex: 1; }
+.topbar .sub { font-size: 11px; color: var(--text2); }
+
+/* Back button */
+.btn-back {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ===== SCROLL CONTENT ===== */
+.scroll-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+/* ===== HOME SCREEN ===== */
+.home-header {
+  padding: 24px 16px 16px;
+  text-align: center;
+}
+.home-header .big-logo {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 12px;
+}
+.home-header h2 { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+.home-header p { font-size: 13px; color: var(--text2); }
+
+/* Steps list */
+.steps-list {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 100px;
+}
+
+.step-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  overflow: hidden;
+}
+.step-item:active { transform: scale(0.98); }
+.step-item.done { border-color: var(--success); }
+.step-item.done::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(16,185,129,0.04);
+  pointer-events: none;
+}
+
+.step-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.step-item.done .step-icon { background: rgba(16,185,129,0.12); border-color: var(--success); }
+
+.step-info { flex: 1; min-width: 0; }
+.step-info h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.step-info p { font-size: 12px; color: var(--text2); }
+.step-info .step-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2);
+  margin-top: 4px;
+}
+.step-item.done .step-status { color: var(--success); }
+
+.step-arrow {
+  color: var(--text2);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* Generate button on home */
+.home-generate {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  padding: 12px 16px 20px;
+  background: linear-gradient(to top, var(--bg) 60%, transparent);
+  z-index: 40;
+}
+
+/* ===== STEP SCREENS common ===== */
+.step-screen-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Card sections */
+.sect {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.sect-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sect-title span { font-size: 15px; }
+
+/* Fixed Preview Container (always on top) */
+.fixed-preview-section {
+  background: var(--surface);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  flex-shrink: 0;
+}
+
+/* Upload zone */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface2);
+}
+.upload-zone.filled {
+  border-color: var(--success);
+  border-style: solid;
+  background: rgba(16,185,129,0.05);
+}
+.upload-zone input[type="file"] { display: none; }
+.upload-zone .uz-icon { font-size: 32px; margin-bottom: 8px; }
+.upload-zone .uz-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.upload-zone .uz-sub { font-size: 11px; color: var(--text2); }
+.upload-zone .uz-done { font-size: 12px; color: var(--success); font-weight: 700; margin-top: 6px; }
+
+/* Form Elements */
+label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 6px; }
+
+input[type="text"],
+input[type="number"],
+input[type="color"],
+select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  padding: 12px 14px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+input[type="color"] { padding: 3px; height: 46px; cursor: pointer; }
+input:focus, select:focus { border-color: var(--accent); }
+
+/* Range Slider Styles */
+input[type="range"] {
+  width: 100%;
+  -webkit-appearance: none;
+  background: var(--surface2);
+  height: 8px;
+  border-radius: 4px;
+  outline: none;
+  padding: 0;
+  border: 1px solid var(--border);
+  direction: rtl; 
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid white;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+  transition: transform 0.1s;
+}
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-radius: 11px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  min-height: 50px;
+  width: 100%;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+.btn-success { background: var(--success); color: white; }
+.btn-pdf { background: linear-gradient(135deg, #dc2626, #b91c1c); color: white; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-danger { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: var(--danger); }
+.btn-sm { padding: 10px 16px; font-size: 13px; min-height: 40px; }
+
+/* Toggle */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  margin-bottom: 10px;
+}
+.toggle-row label { margin: 0; font-size: 14px; color: var(--text); }
+.toggle {
+  width: 48px; height: 28px;
+  background: var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s;
+  border: none;
+  outline: none;
+  flex-shrink: 0;
+}
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  background: white;
+  border-radius: 50%;
+  top: 4px; right: 4px;
+  transition: transform 0.2s;
+}
+.toggle.on { background: var(--success); }
+.toggle.on::after { transform: translateX(-20px); }
+
+/* Hint */
+.hint { font-size: 11px; color: var(--text2); margin-top: 5px; line-height: 1.4; }
+.divider { height: 1px; background: var(--border); margin: 10px 0; }
+
+/* Alert */
+.alert {
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: rgba(79,142,247,0.1);
+  border: 1px solid rgba(79,142,247,0.3);
+  color: var(--accent);
+}
+.alert.warn { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); color: var(--gold); }
+.alert.success { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.3); color: var(--success); }
+
+/* Save bar */
+.save-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  padding: 12px 16px 20px;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  z-index: 40;
+}
+
+/* Stats */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.stat-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.stat-box .num { font-size: 22px; font-weight: 900; color: var(--accent); }
+.stat-box .lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+/* Preview grid */
+#preview-area {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.card-preview-wrapper {
+  position: relative;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #111;
+}
+.card-preview-wrapper img {
+  display: block; width: 100%; height: auto;
+}
+.card-preview-wrapper .lbl {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,0.65);
+  padding: 3px 6px;
+  font-size: 10px;
+  color: var(--text2);
+}
+
+/* Position canvas */
+.pos-preview { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: #111; max-height: 250px; display:flex; justify-content:center; align-items:center; }
+.pos-preview canvas { max-width: 100%; max-height: 100%; object-fit: contain; display: block; touch-action: none; }
+
+/* Quality buttons */
+.quality-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quality-btn {
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 9px;
+  color: var(--text2);
+  padding: 12px 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  font-family: 'Tajawal', sans-serif;
+  line-height: 1.5;
+}
+.quality-btn.active { border-color: var(--accent); background: rgba(79,142,247,0.1); color: var(--text); }
+
+/* Step number badge */
+.step-num {
+  position: absolute;
+  top: 10px; left: 10px;
+  width: 20px; height: 20px;
+  background: var(--accent);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 900;
+  color: white;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Loading */
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+.loading-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 32px 36px;
+  text-align: center;
+  min-width: 200px;
+}
+.spinner {
+  width: 42px; height: 42px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Data table */
+#data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+#data-table th, #data-table td { padding: 9px 8px; text-align: right; border-bottom: 1px solid var(--border); }
+#data-table thead tr { background: var(--surface2); }
+
+/* hidden */
+#qr-hidden-container { position: absolute; left: -9999px; top: -9999px; }
+#qr-hidden-container > div { display: inline-block; }
+#print-area { display: none; }
+</style>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div style="font-size:15px;font-weight:700">جاري المعالجة...</div>
+    <div style="font-size:12px;color:var(--text2);margin-top:6px" id="loading-msg">يرجى الانتظار</div>
+  </div>
+</div>
+<div id="qr-hidden-container"></div>
+<div id="print-area"></div>
+
+<div class="screen active" id="screen-home">
+  <div class="home-header">
+    <div class="big-logo">📡</div>
+    <h2>مولد بطاقات الهوتسبوت</h2>
+    <p>اضغط على كل خطوة لإعدادها ثم ولّد البطاقات</p>
+    <div id="cookie-indicator" style="display:none; font-size:11px; color:var(--success); margin-top:4px;">💾 تم استعادة إعداداتك المحفوظة</div>
+  </div>
+
+  <div class="steps-list">
+    <div class="step-item" id="step-item-1" onclick="goScreen('screen-data')">
+      <div class="step-num">1</div>
+      <div class="step-icon">📂</div>
+      <div class="step-info">
+        <h3>بيانات الحسابات</h3>
+        <p>رفع ملف PDF أو Excel</p>
+        <div class="step-status" id="status-1">لم يتم الرفع بعد</div>
+      </div>
+      <div class="step-arrow">‹</div>
+    </div>
+
+    <div class="step-item" id="step-item-3" onclick="goScreen('screen-text')">
+      <div class="step-num">2</div>
+      <div class="step-icon">🎨</div>
+      <div class="step-info">
+        <h3>الطباعة، التصميم، والموضع</h3>
+        <p>إعداد الشبكة، الخلفية، وتعديل المقاسات مباشرة</p>
+        <div class="step-status" id="status-3">الإعدادات الافتراضية</div>
+      </div>
+      <div class="step-arrow">‹</div>
+    </div>
+
+    <!-- ====== القسم الجديد: اسم ملف التصدير ====== -->
+    <div class="step-item" id="step-item-5">
+      <div class="step-num">3</div>
+      <div class="step-icon">📄</div>
+      <div class="step-info">
+        <h3>اسم ملف التصدير</h3>
+        <p>تحديد اسم ملف PDF الناتج</p>
+        <div class="step-status" id="status-5">cards.pdf</div>
+      </div>
+      <div class="step-arrow">‹</div>
+    </div>
+  </div>
+
+  <!-- ====== حقل إدخال اسم الملف (منقول من القائمة الثالثة) ====== -->
+  <div style="padding: 0 16px; margin-top: -4px;">
+    <div class="sect" style="margin-bottom: 12px;">
+      <div class="sect-title"><span>📄</span> اسم ملف التصدير</div>
+      <div class="field" style="margin-bottom: 0;">
+        <input type="text" id="pdf-filename" value="cards" placeholder="بدون .pdf" oninput="updateFilenameStatus()">
+      </div>
+      <div class="hint" id="pdf-progress" style="text-align:center;display:none;margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="home-generate">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn btn-success" onclick="printCards()">🖨️ طباعة</button>
+      <button class="btn btn-pdf" onclick="exportPDF()">📄 تصدير PDF</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="screen" id="screen-data">
+  <div class="topbar">
+    <button class="btn-back" onclick="saveAndBack()">← رجوع</button>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:700">📂 بيانات الحسابات</div>
+      <div style="font-size:11px;color:var(--text2)">الخطوة 1 من 3</div>
+    </div>
+  </div>
+  <div class="scroll-content">
+    <div class="step-screen-content">
+      <div class="sect">
+        <div class="sect-title"><span>📄</span> ملف البيانات</div>
+        <div class="upload-zone" id="data-zone" onclick="document.getElementById('data-input').click()">
+          <input type="file" id="data-input" accept=".xlsx,.xls,.pdf">
+          <div class="uz-icon">📄</div>
+          <div class="uz-label">اضغط لرفع ملف PDF أو Excel</div>
+          <div class="uz-sub">يحتوي على Username و Password</div>
+          <div class="uz-done" id="data-filename"></div>
+        </div>
+      </div>
+
+      <div class="sect" id="data-table-sect" style="display:none">
+        <div class="sect-title"><span>📋</span> البيانات المستوردة</div>
+        <div style="overflow-x:auto">
+          <table id="data-table">
+            <thead><tr>
+              <th>#</th><th>Username</th><th>Password</th>
+            </tr></thead>
+            <tbody id="data-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="save-bar">
+    <button class="btn btn-primary" onclick="saveAndBack()">✅ حفظ والرجوع للقائمة</button>
+  </div>
+</div>
+
+
+<div class="screen" id="screen-text">
+  <div class="topbar">
+    <button class="btn-back" onclick="saveAndBack()">← رجوع</button>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:700">🎨 الطباعة والتصميم</div>
+      <div style="font-size:11px;color:var(--text2)">الخطوة 2 من 3</div>
+    </div>
+  </div>
+  
+  <div class="fixed-preview-section">
+    <div class="sect-title" style="color: var(--accent); margin-bottom:8px; display: flex; justify-content: space-between;">
+      <span>🎯 المعاينة التفاعلية 100% مطابقة للطباعة</span>
+    </div>
+    <div class="pos-preview" id="pos-preview-wrap">
+      <canvas id="pos-canvas"></canvas>
+    </div>
+
+  </div>
+
+  <div class="scroll-content">
+    <div class="step-screen-content">
+
+      <div class="sect" style="border-color: var(--success);">
+        <div class="sect-title" style="color: var(--success);"><span>📄</span> إعدادات شبكة الطباعة (حددها أولاً)</div>
+        <div class="alert success" style="margin-bottom:12px;">المعاينة في الأعلى تتغير وتتمدد لتطابق هذا المقاس بدقة!</div>
+        <div class="row2">
+          <div class="field"><label>بطاقات في الصف</label><input type="number" id="cards-per-row" value="5" min="1" max="10"></div>
+          <div class="field"><label>بطاقات في الصفحة</label><input type="number" id="cards-per-page" value="60" min="1" max="120"></div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>حجم الورق</label>
+            <select id="pdf-page-size">
+              <option value="a4">A4 عمودي</option>
+              <option value="a4-l">A4 أفقي</option>
+              <option value="a3">A3 عمودي</option>
+              <option value="a3-l">A3 أفقي</option>
+            </select>
+          </div>
+          <div class="field"><label>مسافة بين الكروت(mm)</label><input type="number" id="pdf-gap" value="3" min="0" max="20"></div>
+        </div>
+      </div>
+
+      <div class="sect">
+        <div class="sect-title"><span>🖼️</span> تصميم الكرت والخلفية</div>
+        <div class="upload-zone" id="design-zone" onclick="document.getElementById('design-input').click()">
+          <input type="file" id="design-input" accept="image/png,image/jpeg,image/jpg">
+          <div class="uz-icon">🖼️</div>
+          <div class="uz-label">رفع صورة خلفية للكرت</div>
+          <div class="uz-sub">ستتمدد الصورة تلقائياً لتناسب مقاس الشبكة</div>
+          <div class="uz-done" id="design-filename"></div>
+        </div>
+        <button class="btn btn-danger btn-sm" style="margin-top:10px; min-height:35px;" onclick="clearDesign()">🗑️ إزالة صورة الخلفية</button>
+        
+        <div class="divider"></div>
+        
+        <div id="no-design-settings">
+          <div class="field" style="margin-bottom:0;">
+            <label>لون الخلفية (في حال عدم رفع صورة)</label>
+            <input type="color" id="bg-color" value="#ffffff">
+          </div>
+        </div>
+      </div>
+
+      <div class="sect">
+        <div class="sect-title"><span>👤</span> Username</div>
+        <div class="toggle-row">
+          <label>إظهار</label>
+          <button class="toggle on" id="toggle-user" onclick="toggleField('user')"></button>
+        </div>
+        <div id="user-options">
+          <div class="field">
+            <label style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              حجم الخط <span id="val-size-user" style="color:var(--accent); font-weight:bold;">50px</span>
+            </label>
+            <input type="range" id="size-user" value="50" min="10" max="100" oninput="document.getElementById('val-size-user').textContent=this.value+'px'">
+          </div>
+          <div class="row2">
+            <div class="field"><label>اللون</label><input type="color" id="color-user" value="#000000"></div>
+            <div class="field">
+              <label>محاذاة</label>
+              <select id="align-user">
+                <option value="center">وسط</option>
+                <option value="right">يمين</option>
+                <option value="left">يسار</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <label>خط عريض (Bold)</label>
+            <button class="toggle on" id="bold-user" onclick="this.classList.toggle('on'); updatePositionPreview();"></button>
+          </div>
+          <input type="hidden" id="x-user" value="50">
+          <input type="hidden" id="y-user" value="40">
+        </div>
+      </div>
+
+      <div class="sect">
+        <div class="sect-title"><span>🔑</span> Password</div>
+        <div class="toggle-row">
+          <label>إظهار</label>
+          <button class="toggle on" id="toggle-pass" onclick="toggleField('pass')"></button>
+        </div>
+        <div id="pass-options">
+          <div class="field">
+            <label style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              حجم الخط <span id="val-size-pass" style="color:var(--accent); font-weight:bold;">50px</span>
+            </label>
+            <input type="range" id="size-pass" value="50" min="10" max="100" oninput="document.getElementById('val-size-pass').textContent=this.value+'px'">
+          </div>
+          <div class="row2">
+            <div class="field"><label>اللون</label><input type="color" id="color-pass" value="#000000"></div>
+            <div class="field">
+              <label>محاذاة</label>
+              <select id="align-pass">
+                <option value="center">وسط</option>
+                <option value="right">يمين</option>
+                <option value="left">يسار</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <label>خط عريض (Bold)</label>
+            <button class="toggle on" id="bold-pass" onclick="this.classList.toggle('on'); updatePositionPreview();"></button>
+          </div>
+          <input type="hidden" id="x-pass" value="50">
+          <input type="hidden" id="y-pass" value="58">
+        </div>
+      </div>
+
+      <div class="sect">
+        <div class="sect-title"><span>📅</span> التاريخ</div>
+        <div class="toggle-row">
+          <label>إظهار</label>
+          <button class="toggle" id="toggle-date" onclick="toggleField('date')"></button>
+        </div>
+        <div id="date-options" style="display:none">
+          <div class="field">
+            <label>صيغة التاريخ</label>
+            <select id="date-format">
+              <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+              <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+              <option value="DD MMM YYYY">DD MMM YYYY</option>
+              <option value="MMM DD, YYYY">MMM DD, YYYY</option>
+              <option value="DD/MM/YYYY HH:mm">DD/MM/YYYY HH:mm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              حجم الخط <span id="val-size-date" style="color:var(--accent); font-weight:bold;">14px</span>
+            </label>
+            <input type="range" id="size-date" value="14" min="8" max="100" oninput="document.getElementById('val-size-date').textContent=this.value+'px'">
+          </div>
+          <div class="row2">
+            <div class="field"><label>اللون</label><input type="color" id="color-date" value="#000000"></div>
+            <div class="field">
+              <label>محاذاة</label>
+              <select id="align-date">
+                <option value="center">وسط</option>
+                <option value="right">يمين</option>
+                <option value="left">يسار</option>
+              </select>
+            </div>
+          </div>
+          <input type="hidden" id="x-date" value="50">
+          <input type="hidden" id="y-date" value="72">
+        </div>
+      </div>
+
+      <div class="sect">
+        <div class="sect-title"><span>🔗</span> رابط الهوتسبوت</div>
+        <div class="field">
+          <label>IP أو رابط الهوتسبوت</label>
+          <input type="text" id="hotspot-ip" placeholder="مثال: 192.168.1.1" value="192.168.1.1">
+          <div class="hint">سيتم توليد QR لكل بطاقة يفتح رابط تسجيل الدخول تلقائياً</div>
+        </div>
+      </div>
+
+      <div class="sect">
+        <div class="sect-title"><span>📡</span> إعدادات QR Code</div>
+        <div class="toggle-row">
+          <label>إظهار QR على البطاقة</label>
+          <button class="toggle on" id="toggle-qr" onclick="toggleQR()"></button>
+        </div>
+        <div id="qr-options" style="display:block">
+          <div class="divider"></div>
+          <div class="field">
+            <label style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              حجم QR <span id="val-qr-size" style="color:var(--accent); font-weight:bold;">80px</span>
+            </label>
+            <input type="range" id="qr-size" value="80" min="30" max="200" oninput="document.getElementById('val-qr-size').textContent=this.value+'px'">
+          </div>
+          <div class="row2">
+            <div class="field"><label>هامش (px)</label><input type="number" id="qr-margin" value="10" min="0" max="60"></div>
+            <div class="field"><label>لون QR</label><input type="color" id="qr-color" value="#000000"></div>
+          </div>
+          <div class="field"><label>خلفية QR</label><input type="color" id="qr-bg" value="#ffffff"></div>
+          <input type="hidden" id="x-qr" value="70">
+          <input type="hidden" id="y-qr" value="70">
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div class="save-bar">
+    <button class="btn btn-primary" onclick="saveAndBack()">✅ حفظ والرجوع للقائمة</button>
+  </div>
+</div>
+
+
+<div class="screen" id="screen-preview">
+  <div class="topbar">
+    <button class="btn-back" onclick="goScreen('screen-home')">← رجوع</button>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:700">👁️ معاينة جميع البطاقات</div>
+    </div>
+    <button class="btn-back" onclick="generateCards()" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;border-color:transparent">⚡ تحديث</button>
+  </div>
+  <div class="scroll-content">
+    <div id="stats-bar" style="display:none">
+      <div class="stats-row">
+        <div class="stat-box"><div class="num" id="stat-total">0</div><div class="lbl">إجمالي</div></div>
+        <div class="stat-box"><div class="num" id="stat-shown">0</div><div class="lbl">معروض</div></div>
+        <div class="stat-box"><div class="num" id="stat-pages">0</div><div class="lbl">صفحات</div></div>
+      </div>
+    </div>
+    <div class="alert warn" id="no-data-msg" style="margin-bottom:12px">ارفع ملف بيانات ثم اضغط "توليد البطاقات" من القائمة الرئيسية</div>
+    <div id="preview-area"></div>
+    <div id="load-more-wrap" style="text-align:center;margin-top:16px;display:none">
+      <button class="btn btn-outline" onclick="loadMorePreview()">تحميل المزيد...</button>
+      <div class="hint" id="load-more-hint" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ===================== STATE =====================
+let accounts = [];
+let designImage = null;
+let generatedCards = [];
+let previewShown = 0;
+const PREVIEW_BATCH = 20;
+let currentScreen = 'screen-home';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ===================== NAVIGATION =====================
+function goScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  currentScreen = id;
+  window.scrollTo(0, 0);
+  if (id === 'screen-text') updatePositionPreview();
+}
+
+function saveAndBack() {
+  saveToCookie();
+  updateHomeStatus();
+  goScreen('screen-home');
+}
+
+// ===================== HOME STATUS =====================
+function updateHomeStatus() {
+  if (accounts.length > 0) {
+    document.getElementById('status-1').textContent = `✅ ${accounts.length} حساب مُستورد`;
+    document.getElementById('step-item-1').classList.add('done');
+  } else {
+    document.getElementById('status-1').textContent = 'لم يتم الرفع بعد';
+    document.getElementById('step-item-1').classList.remove('done');
+  }
+
+  const userOn = document.getElementById('toggle-user').classList.contains('on');
+  const passOn = document.getElementById('toggle-pass').classList.contains('on');
+  const dateOn = document.getElementById('toggle-date').classList.contains('on');
+  const qrOn = document.getElementById('toggle-qr').classList.contains('on');
+  const ip = document.getElementById('hotspot-ip').value.trim();
+  
+  const parts = [];
+  if (designImage) parts.push('صورة');
+  else parts.push('خلفية');
+  if (userOn) parts.push('User');
+  if (passOn) parts.push('Pass');
+  if (dateOn) parts.push('التاريخ');
+  if (qrOn) parts.push('QR');
+  
+  let statusStr = parts.length ? `✅ مفعّل: ${parts.join('، ')}` : 'لا نصوص مفعّلة';
+  if (qrOn && !ip) statusStr += ' (⚠️ بدون IP)';
+  
+  const perPage = parseInt(document.getElementById('cards-per-page').value)||60;
+  statusStr = `شبكة (${perPage}) — ` + statusStr;
+  
+  document.getElementById('status-3').textContent = statusStr;
+  document.getElementById('step-item-3').classList.add('done');
+
+  // تحديث حالة اسم الملف
+  updateFilenameStatus();
+}
+
+// ===================== دالة تحديث حالة اسم الملف =====================
+function updateFilenameStatus() {
+  const fname = document.getElementById('pdf-filename').value.trim() || 'cards';
+  document.getElementById('status-5').textContent = `✅ ${fname}.pdf`;
+  document.getElementById('step-item-5').classList.add('done');
+}
+
+// ===================== FILE HANDLERS =====================
+document.getElementById('data-input').addEventListener('change', e => {
+  if (e.target.files[0]) handleDataFile(e.target.files[0]);
+});
+document.getElementById('design-input').addEventListener('change', e => {
+  if (e.target.files[0]) handleDesignFile(e.target.files[0]);
+});
+
+async function handleDataFile(file) {
+  showLoading('يتم قراءة الملف...');
+  try {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'pdf') accounts = await parsePDF(file);
+    else if (ext === 'xlsx' || ext === 'xls') accounts = await parseExcel(file);
+    else { alert('نوع الملف غير مدعوم.'); hideLoading(); return; }
+
+    if (accounts.length === 0) {
+      alert('لم يتم العثور على بيانات في الملف.');
+      hideLoading(); return;
+    }
+
+    document.getElementById('data-zone').classList.add('filled');
+    document.getElementById('data-filename').textContent = `✅ ${accounts.length} حساب — ${file.name}`;
+    const baseName = file.name.replace(/\.[^/.]+$/, '');
+    document.getElementById('pdf-filename').value = baseName + '-cards';
+    populateDataTable();
+    document.getElementById('data-table-sect').style.display = 'block';
+  } catch(err) {
+    alert('خطأ في قراءة الملف: ' + err.message);
+  }
+  hideLoading();
+}
+
+async function parsePDF(file) {
+  const ab = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+  const results = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const lines = content.items.map(i => i.str.trim()).filter(Boolean);
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].toLowerCase() === 'username' && i+1 < lines.length) {
+        const user = lines[i+1];
+        for (let j = i+2; j < Math.min(i+6, lines.length); j++) {
+          if (lines[j].toLowerCase() === 'password' && j+1 < lines.length) {
+            results.push({ username: user, password: lines[j+1] });
+            i = j+1; break;
+          }
+        }
+      }
+    }
+  }
+  return results;
+}
+
+async function parseExcel(file) {
+  const ab = await file.arrayBuffer();
+  const wb = XLSX.read(ab, { type: 'array' });
+  const results = [];
+  for (const sheetName of wb.SheetNames) {
+    const ws = wb.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    for (const row of rows) {
+      const keys = Object.keys(row);
+      const uKey = keys.find(k => k.toLowerCase().includes('user'));
+      const pKey = keys.find(k => k.toLowerCase().includes('pass'));
+      if (uKey && pKey && row[uKey] && row[pKey])
+        results.push({ username: String(row[uKey]), password: String(row[pKey]) });
+    }
+  }
+  return results;
+}
+
+function handleDesignFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      designImage = img;
+      document.getElementById('design-zone').classList.add('filled');
+      document.getElementById('design-filename').textContent = `✅ ${file.name}`;
+      document.getElementById('no-design-settings').style.display = 'none';
+      updatePositionPreview();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearDesign() {
+  designImage = null;
+  document.getElementById('design-zone').classList.remove('filled');
+  document.getElementById('design-filename').textContent = '';
+  document.getElementById('design-input').value = '';
+  document.getElementById('no-design-settings').style.display = 'block';
+  updatePositionPreview();
+}
+
+// ===================== PRINT & SETTINGS MATH =====================
+function getCardPrintDimensions() {
+  const perPage = parseInt(document.getElementById('cards-per-page').value)||60;
+  const perRow  = parseInt(document.getElementById('cards-per-row').value)||5;
+  const gap     = parseFloat(document.getElementById('pdf-gap').value)||3;
+  const sizeKey = document.getElementById('pdf-page-size').value;
+  const sizeMap = {
+    'a4':{w:210,h:297,o:'portrait'},'a4-l':{w:297,h:210,o:'landscape'},
+    'a3':{w:297,h:420,o:'portrait'},'a3-l':{w:420,h:297,o:'landscape'},
+    'letter':{w:215.9,h:279.4,o:'portrait'},
+  };
+  const sz = sizeMap[sizeKey]||sizeMap['a4'];
+  const margin=8;
+  const usableW = sz.w - margin*2;
+  const usableH = sz.h - margin*2;
+  const perCol = Math.ceil(perPage/perRow);
+  const cellW = (usableW - gap*(perRow-1))/perRow;
+  const cellH = (usableH - gap*(perCol-1))/perCol;
+  
+  return { w: cellW, h: cellH, sz: sz };
+}
+
+function getSettings() {
+  const dims = getCardPrintDimensions();
+  const pxPerMm = 8; 
+  
+  return {
+    cardW: Math.round(dims.w * pxPerMm),
+    cardH: Math.round(dims.h * pxPerMm),
+    user: {
+      show: document.getElementById('toggle-user').classList.contains('on'),
+      prefix: '',
+      size: parseInt(document.getElementById('size-user').value) || 50,
+      color: document.getElementById('color-user').value,
+      bold: document.getElementById('bold-user').classList.contains('on'),
+      x: parseFloat(document.getElementById('x-user').value) / 100,
+      y: parseFloat(document.getElementById('y-user').value) / 100,
+      align: document.getElementById('align-user').value,
+    },
+    pass: {
+      show: document.getElementById('toggle-pass').classList.contains('on'),
+      prefix: '',
+      size: parseInt(document.getElementById('size-pass').value) || 50,
+      color: document.getElementById('color-pass').value,
+      bold: document.getElementById('bold-pass').classList.contains('on'),
+      x: parseFloat(document.getElementById('x-pass').value) / 100,
+      y: parseFloat(document.getElementById('y-pass').value) / 100,
+      align: document.getElementById('align-pass').value,
+    },
+    date: {
+      show: document.getElementById('toggle-date').classList.contains('on'),
+      format: document.getElementById('date-format').value,
+      prefix: '',
+      size: parseInt(document.getElementById('size-date').value) || 14,
+      color: document.getElementById('color-date').value,
+      x: parseFloat(document.getElementById('x-date').value) / 100,
+      y: parseFloat(document.getElementById('y-date').value) / 100,
+      align: document.getElementById('align-date').value,
+    },
+    qr: {
+      show: document.getElementById('toggle-qr').classList.contains('on'),
+      size: parseInt(document.getElementById('qr-size').value) || 80,
+      margin: parseInt(document.getElementById('qr-margin').value) || 10,
+      x: parseFloat(document.getElementById('x-qr').value) / 100,
+      y: parseFloat(document.getElementById('y-qr').value) / 100,
+      color: document.getElementById('qr-color').value,
+      bg: document.getElementById('qr-bg').value,
+    },
+    bgColor: document.getElementById('bg-color').value,
+  };
+}
+
+function formatDate(fmt) {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return fmt
+    .replace('DD', pad(now.getDate()))
+    .replace('MMM', months[now.getMonth()])
+    .replace('MM', pad(now.getMonth()+1))
+    .replace('YYYY', now.getFullYear())
+    .replace('HH', pad(now.getHours()))
+    .replace('mm', pad(now.getMinutes()));
+}
+
+
+// ===================== CANVAS DRAWING =====================
+function renderCardToCanvas(canvas, account, settings) {
+  const W = settings.cardW;
+  const H = settings.cardH;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  
+  if (designImage) {
+    ctx.drawImage(designImage, 0, 0, W, H);
+  } else {
+    ctx.fillStyle = settings.bgColor;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  }
+  
+  drawTextField(ctx, W, H, settings.user, account.username);
+  drawTextField(ctx, W, H, settings.pass, account.password);
+  if (settings.date && settings.date.show)
+    drawTextField(ctx, W, H, settings.date, formatDate(settings.date.format));
+}
+
+function drawTextField(ctx, W, H, cfg, value) {
+  if (!cfg.show) return;
+  const text = value; // بدون prefix
+  const weight = cfg.bold !== false ? 'bold' : 'normal';
+  ctx.font = `${weight} ${cfg.size}px Arial`;
+  ctx.fillStyle = cfg.color;
+  ctx.textAlign = cfg.align === 'right' ? 'right' : cfg.align === 'left' ? 'left' : 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cfg.x * W, cfg.y * H - cfg.size*0.15);
+}
+
+function drawQRMatrixOnCanvas(ctx, W, H, matrix, qrCfg) {
+  if (!matrix) return;
+  const n = matrix.length;
+  const size = qrCfg.size;
+  const x = Math.round(qrCfg.x * W);
+  const y = Math.round(qrCfg.y * H);
+  const cell = size / n;
+  const pad = 4;
+  ctx.save();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+  ctx.fillStyle = qrCfg.bg || '#ffffff';
+  ctx.fillRect(x - pad, y - pad, size + pad*2, size + pad*2);
+  ctx.fillStyle = qrCfg.color || '#000000';
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++)
+      if (matrix[r][c]) ctx.fillRect(x + c*cell, y + r*cell, cell, cell);
+  ctx.restore();
+}
+
+// ===================== GENERATE =====================
+async function generateCards() {
+  if (accounts.length === 0) { alert('يرجى رفع ملف بيانات أولاً'); return; }
+  showLoading('جاري توليد البطاقات...');
+  const settings = getSettings();
+  generatedCards = []; previewShown = 0;
+  const qrCache = new Map();
+  for (let i = 0; i < accounts.length; i++) {
+    const canvas = document.createElement('canvas');
+    renderCardToCanvas(canvas, accounts[i], settings);
+    if (settings.qr && settings.qr.show) {
+      const url = buildQRUrl(accounts[i].username, accounts[i].password);
+      if (!qrCache.has(url)) qrCache.set(url, getQRMatrix(url));
+      const matrix = qrCache.get(url);
+      if (matrix) drawQRMatrixOnCanvas(canvas.getContext('2d'), canvas.width, canvas.height, matrix, settings.qr);
+    }
+    generatedCards.push(canvas.toDataURL('image/jpeg', 0.4));
+    if (i % 20 === 0) { document.getElementById('loading-msg').textContent = `${i} / ${accounts.length}`; await sleep(0); }
+  }
+  updateHomeStatus();
+  hideLoading();
+  alert(`✅ تم توليد ${accounts.length} بطاقة بنجاح!`);
+}
+
+function renderNextBatch() {
+  const area = document.getElementById('preview-area');
+  const end = Math.min(previewShown + PREVIEW_BATCH, generatedCards.length);
+  for (let i = previewShown; i < end; i++) {
+    const wrap = document.createElement('div');
+    wrap.className = 'card-preview-wrapper';
+    const img = document.createElement('img');
+    img.src = generatedCards[i];
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = `#${i+1} — ${accounts[i].username}`;
+    wrap.appendChild(img); wrap.appendChild(lbl);
+    area.appendChild(wrap);
+  }
+  previewShown = end;
+  document.getElementById('stat-shown').textContent = previewShown;
+  const wrap2 = document.getElementById('load-more-wrap');
+  if (previewShown < generatedCards.length) {
+    wrap2.style.display = 'block';
+    document.getElementById('load-more-hint').textContent = `معروض ${previewShown} من ${generatedCards.length}`;
+  } else { wrap2.style.display = 'none'; }
+}
+function loadMorePreview() { renderNextBatch(); }
+
+// ===================== POSITION PREVIEW & DRAG =====================
+async function updatePositionPreview() {
+  const canvas = document.getElementById('pos-canvas');
+  if (!canvas) return;
+  const sample = accounts.length > 0 ? accounts[0] : { username: '123456789012', password: '654321' };
+  const settings = getSettings();
+  renderCardToCanvas(canvas, sample, settings);
+  if (settings.qr && settings.qr.show) {
+    const url = buildQRUrl(sample.username, sample.password);
+    const matrix = getQRMatrix(url);
+    if (matrix) drawQRMatrixOnCanvas(canvas.getContext('2d'), canvas.width, canvas.height, matrix, settings.qr);
+  }
+  // بدون تعريفات الحقول، فقط التحريك
+  setupDragOnCanvas(canvas, settings);
+}
+
+function getTextBounds(ctx, canvas, cfg, value) {
+  if (!cfg || !cfg.show) return null;
+  const text = value; // بدون prefix
+  ctx.font = `${cfg.bold !== false ? 'bold' : 'normal'} ${cfg.size}px Tajawal, Arial`;
+  const tw = ctx.measureText(text).width;
+  const th = cfg.size * 1.2;
+  const cx = cfg.x * canvas.width, cy = cfg.y * canvas.height;
+  let bx = cfg.align === 'center' ? cx - tw/2 : cfg.align === 'right' ? cx - tw : cx;
+  return { x: bx-6, y: cy-th/2-4, w: tw+12, h: th+8 };
+}
+function getQRBounds(canvas, qrCfg) {
+  if (!qrCfg || !qrCfg.show) return null;
+  return { x: Math.round(qrCfg.x*canvas.width), y: Math.round(qrCfg.y*canvas.height), w: qrCfg.size, h: qrCfg.size };
+}
+
+function setupDragOnCanvas(canvas, settings) {
+  const newCanvas = canvas.cloneNode(true);
+  newCanvas.getContext('2d').drawImage(canvas, 0, 0);
+  canvas.parentNode.replaceChild(newCanvas, canvas);
+  const c = document.getElementById('pos-canvas');
+  let dragging = null, offsetX = 0, offsetY = 0;
+  const sample = accounts.length > 0 ? accounts[0] : { username: '123456789012', password: '654321' };
+
+  function hitTest(mx, my, ctx) {
+    const s = getSettings();
+    const fields = [
+      { key:'user', cfg:s.user, val:sample.username },
+      { key:'pass', cfg:s.pass, val:sample.password },
+      { key:'date', cfg:s.date, val:formatDate(s.date?.format||'DD/MM/YYYY') },
+    ];
+    for (const f of fields) {
+      if (!f.cfg || !f.cfg.show) continue;
+      const b = getTextBounds(ctx, c, f.cfg, f.val);
+      if (!b) continue;
+      if (mx >= b.x-15 && mx <= b.x+b.w+15 && my >= b.y-25 && my <= b.y+b.h+15)
+        return { key: f.key, anchorX: f.cfg.x*c.width, anchorY: f.cfg.y*c.height };
+    }
+    if (s.qr && s.qr.show) {
+      const b = getQRBounds(c, s.qr);
+      if (b && mx>=b.x-15 && mx<=b.x+b.w+15 && my>=b.y-25 && my<=b.y+b.h+15)
+        return { key:'qr', anchorX: s.qr.x*c.width, anchorY: s.qr.y*c.height };
+    }
+    return null;
+  }
+
+  c.addEventListener('mousedown', e => {
+    const rect = c.getBoundingClientRect();
+    const mx = (e.clientX-rect.left)*(c.width/rect.width);
+    const my = (e.clientY-rect.top)*(c.height/rect.height);
+    const hit = hitTest(mx, my, c.getContext('2d'));
+    if (hit) { dragging=hit.key; offsetX=mx-hit.anchorX; offsetY=my-hit.anchorY; e.preventDefault(); }
+  });
+  c.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const rect = c.getBoundingClientRect();
+    const mx = (e.clientX-rect.left)*(c.width/rect.width);
+    const my = (e.clientY-rect.top)*(c.height/rect.height);
+    document.getElementById(`x-${dragging}`).value = Math.round(Math.max(0,Math.min(100,((mx-offsetX)/c.width)*100)));
+    document.getElementById(`y-${dragging}`).value = Math.round(Math.max(0,Math.min(100,((my-offsetY)/c.height)*100)));
+    const s = getSettings();
+    renderCardToCanvas(c, sample, s);
+    if (s.qr && s.qr.show) { const m = getQRMatrix(buildQRUrl(sample.username,sample.password)); if(m) drawQRMatrixOnCanvas(c.getContext('2d'),c.width,c.height,m,s.qr); }
+  });
+  c.addEventListener('mouseup', () => dragging=null);
+  c.addEventListener('mouseleave', () => dragging=null);
+  c.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    c.dispatchEvent(new MouseEvent('mousedown',{clientX:t.clientX,clientY:t.clientY}));
+  }, {passive:false});
+  c.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const t = e.touches[0];
+    c.dispatchEvent(new MouseEvent('mousemove',{clientX:t.clientX,clientY:t.clientY}));
+  }, {passive:false});
+  c.addEventListener('touchend', () => dragging=null);
+}
+
+// ===================== TOGGLES & INPUT SYNC =====================
+function toggleField(key) {
+  const btn = document.getElementById(`toggle-${key}`);
+  btn.classList.toggle('on');
+  const optsId = key==='date' ? 'date-options' : `${key}-options`;
+  const opts = document.getElementById(optsId);
+  if (opts) opts.style.display = btn.classList.contains('on') ? 'block' : 'none';
+  updatePositionPreview();
+}
+function toggleQR() {
+  const btn = document.getElementById('toggle-qr');
+  btn.classList.toggle('on');
+  const opts = document.getElementById('qr-options');
+  if (opts) opts.style.display = btn.classList.contains('on') ? 'block' : 'none';
+  updatePositionPreview();
+}
+
+// Auto update canvas when typing or sliding options on screen-text
+document.getElementById('screen-text').addEventListener('input', () => updatePositionPreview());
+document.getElementById('screen-text').addEventListener('change', () => updatePositionPreview());
+
+// ===================== QR CODE GENERATION =====================
+function buildQRUrl(username, password) {
+  let ip = document.getElementById('hotspot-ip').value.trim();
+  if (!ip) return `U:${username} P:${password}`;
+  if (!ip.startsWith('http://') && !ip.startsWith('https://')) ip = 'http://' + ip;
+  return `${ip}/login?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
+}
+function getQRMatrix(url) {
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(url); qr.make();
+    const n = qr.getModuleCount();
+    const matrix = [];
+    for (let r = 0; r < n; r++) {
+      const row = [];
+      for (let c = 0; c < n; c++) row.push(qr.isDark(r, c));
+      matrix.push(row);
+    }
+    return matrix;
+  } catch(e) { return null; }
+}
+
+// ===================== QUALITY =====================
+let currentQuality = 'med';
+const qualityConfig = {
+  med:    { scale:2.5,  jpegQ:0.82, label:'دقة 150 DPI — جودة عالية للطباعة' },
+  low:    { scale:1.5,  jpegQ:0.60, label:'دقة 72 DPI — متوسطة للمشاركة' },
+  vlow:   { scale:0.8,  jpegQ:0.45, label:'دقة 50 DPI — منخفضة، حجم صغير' },
+  normal: { scale:0.5,  jpegQ:0.35, label:'دقة 30 DPI — أصغر حجم' },
+};
+function selectQuality(q) {
+  currentQuality = q;
+  ['vlow','low','med','normal'].forEach(k => document.getElementById(`q-${k}`).classList.toggle('active', k===q));
+  document.getElementById('quality-hint').textContent = qualityConfig[q].label;
+}
+
+// ===================== PDF EXPORT =====================
+function hexToRgb(hex) {
+  const h = hex.replace('#','');
+  return [parseInt(h.substring(0,2),16), parseInt(h.substring(2,4),16), parseInt(h.substring(4,6),16)];
+}
+function renderCardBgToDataUrl(account, settings, scale, jpegQ) {
+  const baseW = settings.cardW;
+  const baseH = settings.cardH;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(baseW*scale); canvas.height = Math.round(baseH*scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  if (designImage) { ctx.drawImage(designImage, 0, 0, baseW, baseH); }
+  else {
+    ctx.fillStyle = settings.bgColor; ctx.fillRect(0,0,baseW,baseH);
+    ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.lineWidth=1;
+    for (let x=0;x<baseW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,baseH);ctx.stroke();}
+    for (let y=0;y<baseH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(baseW,y);ctx.stroke();}
+  }
+  return { dataUrl: canvas.toDataURL('image/jpeg', jpegQ), baseW, baseH };
+}
+function drawQRVectorOnPDF(pdf, matrix, x, y, sizeMm, darkColor, lightColor, url) {
+  const n = matrix.length;
+  const cv = document.createElement('canvas'); cv.width=n; cv.height=n;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = lightColor||'#ffffff'; ctx.fillRect(0,0,n,n);
+  ctx.fillStyle = darkColor||'#000000';
+  for (let r=0;r<n;r++) for (let c=0;c<n;c++) if(matrix[r][c]) ctx.fillRect(c,r,1,1);
+  const dataUrl = cv.toDataURL('image/png');
+  const alias = 'qr_'+Math.abs(url.split('').reduce((a,c)=>Math.imul(31,a)+c.charCodeAt(0)|0,0)).toString(36);
+  pdf.addImage(dataUrl,'PNG',x,y,sizeMm,sizeMm,alias,'FAST');
+}
+
+async function exportPDF(openForPrint=false) {
+  if (accounts.length===0) { alert('يرجى رفع ملف البيانات أولاً (الخطوة 1)'); return; }
+  if (!window.jspdf || !window.jspdf.jsPDF) { alert('مكتبة PDF لم تُحمَّل بعد.'); return; }
+  showLoading('جاري إنشاء ملف PDF...');
+  await sleep(50);
+  try {
+    const { jsPDF } = window.jspdf;
+    const qCfg = qualityConfig[currentQuality]||qualityConfig.med;
+    const perPage = parseInt(document.getElementById('cards-per-page').value)||60;
+    const perRow  = parseInt(document.getElementById('cards-per-row').value)||5;
+    const gap     = parseFloat(document.getElementById('pdf-gap').value)||3;
+    
+    const dims = getCardPrintDimensions();
+    const sz = dims.sz;
+    const margin=8;
+    const cellW = dims.w;
+    const cellH = dims.h;
+    
+    const pdf = new jsPDF({orientation:sz.o,unit:'mm',format:[sz.w,sz.h],compress:true});
+    const settings = getSettings();
+    const showQR = settings.qr && settings.qr.show;
+    const pdfQRCache = new Map();
+    const bgResult = renderCardBgToDataUrl(accounts[0], settings, qCfg.scale, qCfg.jpegQ);
+    const { dataUrl:bgDataUrl, baseW:cardBaseW, baseH:cardBaseH } = bgResult;
+    
+    const pxToMm = (px,axis) => axis==='x' ? (px/cardBaseW)*cellW : (px/cardBaseH)*cellH;
+    const pxFontToMmFont = px => (px/cardBaseH)*cellH;
+    
+    const total = accounts.length;
+    let pageNum = 1;
+    
+    for (let i=0;i<total;i++) {
+      document.getElementById('loading-msg').textContent = `${i+1} / ${total} بطاقة...`;
+      const posOnPage = i%perPage;
+      const col = posOnPage%perRow, row = Math.floor(posOnPage/perRow);
+      
+      if (posOnPage===0 && i>0) {
+        pdf.addPage([sz.w,sz.h],sz.o);
+        pageNum++;
+      }
+      
+      const cellX=margin+col*(cellW+gap), cellY=margin+row*(cellH+gap);
+      
+      pdf.addImage(bgDataUrl,'JPEG',cellX,cellY,cellW,cellH,'card_bg_shared','FAST');
+      
+      if (showQR) {
+        const qCfgS=settings.qr;
+        const qrUrl=buildQRUrl(accounts[i].username,accounts[i].password);
+        if (!pdfQRCache.has(qrUrl)) pdfQRCache.set(qrUrl,getQRMatrix(qrUrl));
+        const qrMatrix=pdfQRCache.get(qrUrl);
+        if (qrMatrix) drawQRVectorOnPDF(pdf,qrMatrix,cellX+qCfgS.x*cellW,cellY+qCfgS.y*cellH,pxToMm(qCfgS.size,'x'),qCfgS.color||'#000000',qCfgS.bg||'#ffffff',qrUrl);
+      }
+      
+      const textFields = [
+        {cfg:settings.user, value:accounts[i].username},
+        {cfg:settings.pass, value:accounts[i].password},
+      ];
+      if (settings.date && settings.date.show)
+        textFields.push({cfg:settings.date, value:formatDate(settings.date.format)});
+        
+      for (const tf of textFields) {
+        if (!tf.cfg || !tf.cfg.show) continue;
+        const text = tf.value; // بدون prefix
+        const fontSizePt = pxFontToMmFont(tf.cfg.size)*2.83465*1.15;
+        const [r,g,b] = hexToRgb(tf.cfg.color||'#000000');
+        pdf.setTextColor(r,g,b);
+        const boldWeight = tf.cfg.bold !== false ? 'bold' : 'normal';
+        pdf.setFont('Arial', boldWeight);
+        pdf.setFontSize(fontSizePt);
+        const align = tf.cfg.align==='right'?'right':tf.cfg.align==='left'?'left':'center';
+        pdf.text(text, cellX+tf.cfg.x*cellW, cellY+tf.cfg.y*cellH+fontSizePt*0.05, {align});
+      }
+      
+      // إضافة رقم الصفحة
+      pdf.setFontSize(8);
+      pdf.setTextColor(128, 128, 128);
+      pdf.text(`Page ${pageNum}`, sz.w/2, sz.h - 5, {align:'center'});
+      
+      if (i%5===0) await sleep(0);
+    }
+    
+    pdf.setTextColor(0,0,0);
+    const rawName = (document.getElementById('pdf-filename').value||'cards').trim();
+    const filename = rawName.replace(/\.pdf$/i,'')+'.pdf';
+    
+    if (openForPrint) {
+      window.open(URL.createObjectURL(pdf.output('blob')), '_blank');
+    } else {
+      pdf.save(filename);
+      const prog = document.getElementById('pdf-progress');
+      prog.style.display='block';
+      prog.textContent=`✅ تم تصدير ${total} بطاقة — ${filename}`;
+      setTimeout(()=>prog.style.display='none', 6000);
+    }
+  } catch(err) {
+    console.error('PDF export error:', err);
+    alert('حدث خطأ: '+err.message);
+  }
+  hideLoading();
+}
+
+async function printCards() { await exportPDF(true); }
+
+// ===================== DATA TABLE =====================
+function populateDataTable() {
+  const tbody = document.getElementById('data-tbody');
+  tbody.innerHTML = '';
+  accounts.forEach((a,i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="color:var(--text2)">${i+1}</td><td style="font-family:monospace">${a.username}</td><td style="font-family:monospace;color:var(--gold)">${a.password}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('data-table-sect').style.display = 'block';
+}
+
+// ===================== UTILS =====================
+function showLoading(msg) {
+  document.getElementById('loading-msg').textContent = msg;
+  document.getElementById('loading-overlay').style.display = 'flex';
+}
+function hideLoading() { document.getElementById('loading-overlay').style.display = 'none'; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ===================== COOKIES SYSTEM =====================
+const COOKIE_NAME = 'hotspot_cards_settings';
+const COOKIE_DAYS = 365;
+
+function saveToCookie() {
+  try {
+    const data = {
+      // إعدادات الطباعة
+      cardsPerRow: document.getElementById('cards-per-row').value,
+      cardsPerPage: document.getElementById('cards-per-page').value,
+      pdfPageSize: document.getElementById('pdf-page-size').value,
+      pdfGap: document.getElementById('pdf-gap').value,
+      pdfFilename: document.getElementById('pdf-filename').value,
+      // لون الخلفية
+      bgColor: document.getElementById('bg-color').value,
+      // Username
+      toggleUser: document.getElementById('toggle-user').classList.contains('on'),
+      sizeUser: document.getElementById('size-user').value,
+      colorUser: document.getElementById('color-user').value,
+      alignUser: document.getElementById('align-user').value,
+      boldUser: document.getElementById('bold-user').classList.contains('on'),
+      xUser: document.getElementById('x-user').value,
+      yUser: document.getElementById('y-user').value,
+      // Password
+      togglePass: document.getElementById('toggle-pass').classList.contains('on'),
+      sizePass: document.getElementById('size-pass').value,
+      colorPass: document.getElementById('color-pass').value,
+      alignPass: document.getElementById('align-pass').value,
+      boldPass: document.getElementById('bold-pass').classList.contains('on'),
+      xPass: document.getElementById('x-pass').value,
+      yPass: document.getElementById('y-pass').value,
+      // Date
+      toggleDate: document.getElementById('toggle-date').classList.contains('on'),
+      dateFormat: document.getElementById('date-format').value,
+      sizeDate: document.getElementById('size-date').value,
+      colorDate: document.getElementById('color-date').value,
+      alignDate: document.getElementById('align-date').value,
+      xDate: document.getElementById('x-date').value,
+      yDate: document.getElementById('y-date').value,
+      // QR
+      toggleQR: document.getElementById('toggle-qr').classList.contains('on'),
+      qrSize: document.getElementById('qr-size').value,
+      qrMargin: document.getElementById('qr-margin').value,
+      qrColor: document.getElementById('qr-color').value,
+      qrBg: document.getElementById('qr-bg').value,
+      xQR: document.getElementById('x-qr').value,
+      yQR: document.getElementById('y-qr').value,
+      // Hotspot IP
+      hotspotIp: document.getElementById('hotspot-ip').value,
+    };
+    const expires = new Date();
+    expires.setDate(expires.getDate() + COOKIE_DAYS);
+    document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(data))}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`;
+  } catch(e) { console.warn('Cookie save failed:', e); }
+}
+
+function loadFromCookie() {
+  try {
+    const match = document.cookie.split('; ').find(r => r.startsWith(COOKIE_NAME + '='));
+    if (!match) return false;
+    const data = JSON.parse(decodeURIComponent(match.split('=').slice(1).join('=')));
+
+    // إعدادات الطباعة
+    if (data.cardsPerRow !== undefined) document.getElementById('cards-per-row').value = data.cardsPerRow;
+    if (data.cardsPerPage !== undefined) document.getElementById('cards-per-page').value = data.cardsPerPage;
+    if (data.pdfPageSize !== undefined) document.getElementById('pdf-page-size').value = data.pdfPageSize;
+    if (data.pdfGap !== undefined) document.getElementById('pdf-gap').value = data.pdfGap;
+    if (data.pdfFilename !== undefined) document.getElementById('pdf-filename').value = data.pdfFilename;
+    if (data.bgColor !== undefined) document.getElementById('bg-color').value = data.bgColor;
+
+    // Username
+    setToggle('toggle-user', data.toggleUser);
+    if (data.sizeUser !== undefined) { document.getElementById('size-user').value = data.sizeUser; document.getElementById('val-size-user').textContent = data.sizeUser + 'px'; }
+    if (data.colorUser !== undefined) document.getElementById('color-user').value = data.colorUser;
+    if (data.alignUser !== undefined) document.getElementById('align-user').value = data.alignUser;
+    setToggle('bold-user', data.boldUser);
+    if (data.xUser !== undefined) document.getElementById('x-user').value = data.xUser;
+    if (data.yUser !== undefined) document.getElementById('y-user').value = data.yUser;
+    applyToggleVisibility('user', data.toggleUser);
+
+    // Password
+    setToggle('toggle-pass', data.togglePass);
+    if (data.sizePass !== undefined) { document.getElementById('size-pass').value = data.sizePass; document.getElementById('val-size-pass').textContent = data.sizePass + 'px'; }
+    if (data.colorPass !== undefined) document.getElementById('color-pass').value = data.colorPass;
+    if (data.alignPass !== undefined) document.getElementById('align-pass').value = data.alignPass;
+    setToggle('bold-pass', data.boldPass);
+    if (data.xPass !== undefined) document.getElementById('x-pass').value = data.xPass;
+    if (data.yPass !== undefined) document.getElementById('y-pass').value = data.yPass;
+    applyToggleVisibility('pass', data.togglePass);
+
+    // Date
+    setToggle('toggle-date', data.toggleDate);
+    if (data.dateFormat !== undefined) document.getElementById('date-format').value = data.dateFormat;
+    if (data.sizeDate !== undefined) { document.getElementById('size-date').value = data.sizeDate; document.getElementById('val-size-date').textContent = data.sizeDate + 'px'; }
+    if (data.colorDate !== undefined) document.getElementById('color-date').value = data.colorDate;
+    if (data.alignDate !== undefined) document.getElementById('align-date').value = data.alignDate;
+    if (data.xDate !== undefined) document.getElementById('x-date').value = data.xDate;
+    if (data.yDate !== undefined) document.getElementById('y-date').value = data.yDate;
+    const dateOpts = document.getElementById('date-options');
+    if (dateOpts) dateOpts.style.display = data.toggleDate ? 'block' : 'none';
+
+    // QR
+    setToggle('toggle-qr', data.toggleQR);
+    if (data.qrSize !== undefined) { document.getElementById('qr-size').value = data.qrSize; document.getElementById('val-qr-size').textContent = data.qrSize + 'px'; }
+    if (data.qrMargin !== undefined) document.getElementById('qr-margin').value = data.qrMargin;
+    if (data.qrColor !== undefined) document.getElementById('qr-color').value = data.qrColor;
+    if (data.qrBg !== undefined) document.getElementById('qr-bg').value = data.qrBg;
+    if (data.xQR !== undefined) document.getElementById('x-qr').value = data.xQR;
+    if (data.yQR !== undefined) document.getElementById('y-qr').value = data.yQR;
+    const qrOpts = document.getElementById('qr-options');
+    if (qrOpts) qrOpts.style.display = data.toggleQR ? 'block' : 'none';
+
+    // Hotspot IP
+    if (data.hotspotIp !== undefined) document.getElementById('hotspot-ip').value = data.hotspotIp;
+
+    return true;
+  } catch(e) { console.warn('Cookie load failed:', e); return false; }
+}
+
+function setToggle(id, isOn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (isOn) el.classList.add('on');
+  else el.classList.remove('on');
+}
+
+function applyToggleVisibility(key, isOn) {
+  const optsId = `${key}-options`;
+  const opts = document.getElementById(optsId);
+  if (opts) opts.style.display = isOn ? 'block' : 'none';
+}
+
+// حفظ تلقائي عند أي تغيير
+function autoSaveOnChange() {
+  const ids = [
+    'cards-per-row','cards-per-page','pdf-page-size','pdf-gap','pdf-filename','bg-color',
+    'size-user','color-user','align-user','x-user','y-user',
+    'size-pass','color-pass','align-pass','x-pass','y-pass',
+    'date-format','size-date','color-date','align-date','x-date','y-date',
+    'qr-size','qr-margin','qr-color','qr-bg','x-qr','y-qr',
+    'hotspot-ip'
+  ];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', saveToCookie);
+    if (el && (el.type === 'range' || el.tagName === 'INPUT')) el.addEventListener('input', saveToCookie);
+  });
+  // الـ toggles تحفظ من خلال الدوال الأصلية
+}
+
+// تعديل الدوال الأصلية لتحفظ بعد كل تغيير toggle
+const _origToggleField = toggleField;
+toggleField = function(key) { _origToggleField(key); saveToCookie(); };
+const _origToggleQR = toggleQR;
+toggleQR = function() { _origToggleQR(); saveToCookie(); };
+
+// Init
+document.getElementById('no-design-settings').style.display = 'block';
+const cookieLoaded = loadFromCookie();
+autoSaveOnChange();
+updateHomeStatus();
+
+if (cookieLoaded) {
+  const ind = document.getElementById('cookie-indicator');
+  if (ind) {
+    ind.style.display = 'block';
+    setTimeout(() => { ind.style.display = 'none'; }, 4000);
+  }
+}
+
+// إضافة حدث حفظ لأزرار bold
+document.getElementById('bold-user').addEventListener('click', saveToCookie);
+document.getElementById('bold-pass').addEventListener('click', saveToCookie);
+</script>
+</body>
+</html>
